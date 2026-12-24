@@ -178,11 +178,34 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
 .zero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 8px; margin-bottom: 12px; }
 .zero-one { min-height: 44px; padding: 0; border: 1px solid rgb(var(--c) / 0.60); border-radius: 12px; background: linear-gradient(165deg, rgb(var(--c) / 0.62), rgb(var(--c) / 0.28)), #12141a; white-space: nowrap; }
 .zero-one:active { transform: scale(0.97); filter: brightness(1.18); }
-.action { width: 100%; min-height: 48px; margin-bottom: 10px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 14px; background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.9); font-size: 15px; font-weight: 700; letter-spacing: 0.03em; transition: background 0.15s ease; }
+.actions-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.action { width: 100%; min-height: 46px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 14px; background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.9); font-size: 15px; font-weight: 700; letter-spacing: 0.03em; transition: background 0.15s ease; }
 .action:active { background: rgba(255, 255, 255, 0.12); }
 .danger { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid rgba(255, 122, 122, 0.34); border-radius: 14px; background: rgba(255, 122, 122, 0.10); color: #ff9b9b; font-size: 15px; font-weight: 700; letter-spacing: 0.03em; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
 .danger.armed { border-color: #ff7a7a; background: #ff7a7a; color: #260b0b; }
 .hint { margin: 10px 0 0; font-size: 12px; line-height: 1.65; color: rgba(255, 255, 255, 0.42); }
+.stats-sheet { z-index: 70; }
+.stats-panel { max-height: 82vh; max-height: 82dvh; }
+.stats-body { padding-bottom: 2px; }
+.stats-summary { margin: 4px 0 10px; font-size: 14px; line-height: 1.65; color: rgba(255, 255, 255, 0.84); }
+.stats-group { padding: 14px 0 12px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.stats-summary + .stats-group { border-top: 0; padding-top: 4px; }
+.stats-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.stats-group-head strong { font-size: 16px; font-weight: 700; }
+.stats-group-head span { font-size: 12px; color: rgba(255, 255, 255, 0.45); }
+.stats-rate { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.stats-rate span { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.stats-rate strong { font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats-bar { display: flex; height: 10px; margin-bottom: 12px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
+.stats-bar i { display: block; height: 100%; min-width: 0; }
+.stats-rows { display: grid; gap: 8px; }
+.stats-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+.stats-row-label { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.74); }
+.stats-row-label i { display: block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.stats-row strong { color: #ffffff; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-empty { padding: 10px 0 4px; font-size: 13px; color: rgba(255, 255, 255, 0.5); }
+.stats-compare { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.055); font-size: 13px; line-height: 1.65; color: rgba(255, 255, 255, 0.85); }
+.stats-note { margin: 12px 0 0; font-size: 12px; line-height: 1.65; color: rgba(255, 255, 255, 0.4); }
 .toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 12px 10px 18px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(28, 31, 38, 0.97); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5); color: rgba(255, 255, 255, 0.92); font-size: 13px; transform: translateX(-50%); white-space: nowrap; }
 .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .undo { flex: none; padding: 8px 13px; border-radius: 999px; background: #ffc857; color: #201703; font-size: 13px; font-weight: 700; }
@@ -233,12 +256,28 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
       <input id="awakeToggle" class="switch" type="checkbox">
     </label>
     <div class="rule"></div>
+    <div class="actions-row">
+      <button id="statsBtn" type="button" class="action">统计</button>
+      <button id="exportBtn" type="button" class="action">导出计数</button>
+    </div>
+    <div class="rule"></div>
     <div class="section-title">单项清零</div>
     <div class="zero-grid" id="zeroGrid" aria-label="单项清零，色块与六格对应"></div>
-    <button id="exportBtn" type="button" class="action">导出计数</button>
     <button id="resetAllBtn" type="button" class="danger">全部清零</button>
     <p class="hint">点色块或长按格子右下角的小「−」可单独清零；清零后 6 秒内可撤销。</p>
     <p class="hint">每次加减都会自动保存在本机；无痕模式或清除浏览器数据会丢失记录。</p>
+  </section>
+</div>
+
+<div id="statsSheet" class="sheet stats-sheet" hidden>
+  <section class="panel stats-panel" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="sheet-head">
+      <h2 id="statsTitle">统计</h2>
+      <button id="closeStatsBtn" type="button" class="icon-btn" aria-label="关闭统计">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="statsBody" class="stats-body"></div>
   </section>
 </div>
 
@@ -282,6 +321,10 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
   var awakeToggle = document.getElementById("awakeToggle");
   var resetAllBtn = document.getElementById("resetAllBtn");
   var exportBtn = document.getElementById("exportBtn");
+  var statsSheet = document.getElementById("statsSheet");
+  var statsBody = document.getElementById("statsBody");
+  var statsBtn = document.getElementById("statsBtn");
+  var closeStatsBtn = document.getElementById("closeStatsBtn");
   var zeroGrid = document.getElementById("zeroGrid");
   var toastEl = document.getElementById("toast");
   var toastMsg = document.getElementById("toastMsg");
@@ -498,6 +541,80 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
     settingsBtn.focus({ preventScroll: true });
   }
 
+  function percentText(count, total) {
+    var p = total > 0 ? count * 100 / total : 0;
+    return (Math.round(p * 10) / 10).toFixed(1).replace(/\.0$/, "") + "%";
+  }
+
+  function genderStats(index) {
+    var c = state.counts.slice(index * 3, index * 3 + 3);
+    var total = c[0] + c[1] + c[2];
+    return { counts: c, total: total, good: c[0] };
+  }
+
+  function statsGroupHtml(group, stats) {
+    var html = '<section class="stats-group">';
+    html += '<div class="stats-group-head"><strong>' + group.name + '</strong><span>共 ' + stats.total + ' 人</span></div>';
+    if (stats.total === 0) {
+      html += '<div class="stats-empty">还没有' + group.name + '的数据。</div>';
+      return html + '</section>';
+    }
+    html += '<div class="stats-rate"><span>好看占比</span><strong>' + percentText(stats.good, stats.total) + '</strong></div>';
+    html += '<div class="stats-bar" aria-hidden="true">';
+    for (var i = 0; i < stats.counts.length; i++) {
+      if (stats.counts[i] > 0) {
+        html += '<i style="width:' + (stats.counts[i] * 100 / stats.total).toFixed(3) + '%;background:rgb(' + group.colors[i] + ')"></i>';
+      }
+    }
+    html += '</div><div class="stats-rows">';
+    for (var j = 0; j < GRADES.length; j++) {
+      var label = GRADES[j].name + (GRADES[j].hint ? "（" + GRADES[j].hint + "）" : "");
+      html += '<div class="stats-row"><span class="stats-row-label"><i style="background:rgb(' + group.colors[j] + ')"></i>' + label + '</span><strong>' + stats.counts[j] + ' 人 · ' + percentText(stats.counts[j], stats.total) + '</strong></div>';
+    }
+    html += '</div></section>';
+    return html;
+  }
+
+  function renderStats() {
+    var m = genderStats(0);
+    var f = genderStats(1);
+    var allTotal = m.total + f.total;
+    var html = '<p class="stats-summary">' + (allTotal > 0
+      ? "共记录 " + allTotal + " 人（男性 " + m.total + " 人、女性 " + f.total + " 人）。"
+      : "还没有任何计数，先去记几笔再来看看。") + '</p>';
+    html += statsGroupHtml(GROUPS[0], m);
+    html += statsGroupHtml(GROUPS[1], f);
+    var compare = "";
+    if (m.total > 0 && f.total > 0) {
+      var mr = m.good / m.total;
+      var fr = f.good / f.total;
+      if (mr === fr) {
+        compare = "男性与女性的好看率一样，都是 " + percentText(m.good, m.total) + "。";
+      } else {
+        compare = "相对而言，你对" + (mr < fr ? "男性" : "女性") + "更严格：好看率男性 " + percentText(m.good, m.total) + "、女性 " + percentText(f.good, f.total) + "。";
+      }
+    } else if (m.total > 0) {
+      compare = "目前只有男性的数据，女性还没有计数。";
+    } else if (f.total > 0) {
+      compare = "目前只有女性的数据，男性还没有计数。";
+    }
+    if (compare) html += '<div class="stats-compare">' + compare + '</div>';
+    html += '<p class="stats-note">占比 = 各档计数 ÷ 同性别三档合计；「好看」占比越低，标准越严。</p>';
+    statsBody.innerHTML = html;
+  }
+
+  function openStats() {
+    renderStats();
+    statsSheet.hidden = false;
+    closeStatsBtn.focus({ preventScroll: true });
+  }
+
+  function closeStats() {
+    if (statsSheet.hidden) return;
+    statsSheet.hidden = true;
+    statsBtn.focus({ preventScroll: true });
+  }
+
   function resetAll() {
     var before = state.counts.slice();
     if (before.every(function (n) { return n === 0; })) {
@@ -666,11 +783,18 @@ button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
 
   settingsBtn.addEventListener("click", openSheet);
   closeSheetBtn.addEventListener("click", closeSheet);
+  statsBtn.addEventListener("click", openStats);
+  closeStatsBtn.addEventListener("click", closeStats);
   sheet.addEventListener("click", function (event) {
     if (event.target === sheet) closeSheet();
   });
+  statsSheet.addEventListener("click", function (event) {
+    if (event.target === statsSheet) closeStats();
+  });
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && !sheet.hidden) closeSheet();
+    if (event.key !== "Escape") return;
+    if (!statsSheet.hidden) closeStats();
+    else if (!sheet.hidden) closeSheet();
   });
   document.addEventListener("contextmenu", function (event) { event.preventDefault(); });
 
