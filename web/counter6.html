@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="六个大按键的目视计数器，支持加减、清零和撤销。">
+<title>六格计数</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%230b0c10%22/%3E%3Crect%20x=%2210%22%20y=%2210%22%20width=%2219%22%20height=%2219%22%20rx=%225%22%20fill=%22%23ffc857%22/%3E%3Crect%20x=%2235%22%20y=%2210%22%20width=%2219%22%20height=%2219%22%20rx=%225%22%20fill=%22%23ff7a7a%22/%3E%3Crect%20x=%2210%22%20y=%2235%22%20width=%2219%22%20height=%2219%22%20rx=%225%22%20fill=%22%235ee0a6%22/%3E%3Crect%20x=%2235%22%20y=%2235%22%20width=%2219%22%20height=%2219%22%20rx=%225%22%20fill=%22%235ab8ff%22/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #0b0c10;
+  color: #ffffff;
+}
+html { touch-action: manipulation; }
+body {
+  height: 100vh;
+  height: 100dvh;
+  font-family: "Roboto", "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:
+    radial-gradient(90% 55% at 50% -12%, rgba(90, 184, 255, 0.10), transparent 70%),
+    radial-gradient(85% 60% at 100% 105%, rgba(255, 122, 122, 0.07), transparent 70%),
+    #0b0c10;
+}
+.topbar { flex: none; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; }
+.brand { font-size: 13px; font-weight: 600; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.48); }
+.tools { display: flex; align-items: center; gap: 2px; }
+.icon-btn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: rgba(255, 255, 255, 0.62); transition: background 0.15s ease, color 0.15s ease; }
+.icon-btn:active { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+.icon-btn svg { display: block; width: 22px; height: 22px; }
+.icon-btn .icon-collapse { display: none; }
+.icon-btn.is-on .icon-expand { display: none; }
+.icon-btn.is-on .icon-collapse { display: block; }
+.board {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2.6vw, 18px);
+  padding: 4px clamp(10px, 3vw, 18px) clamp(10px, 3vw, 18px);
+}
+.group { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.counters {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 2.6vw, 18px);
+}
+@media (orientation: landscape) {
+  .board { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.5vw, 14px); }
+  .counters { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: clamp(8px, 1.5vw, 14px); }
+}
+.tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  border-radius: clamp(18px, 4.2vw, 30px);
+  border: 1px solid rgb(var(--c) / 0.50);
+  background:
+    radial-gradient(125% 102% at 50% 118%, rgb(var(--c) / 0.40), transparent 66%),
+    linear-gradient(168deg, rgb(var(--c) / 0.28), rgb(var(--c) / 0.07)),
+    #0e1015;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.inc { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0 8px 22px; padding-bottom: clamp(0px, calc(120px - 52cqh), 52px); border-radius: inherit; text-align: center; }
+.inc:focus-visible { outline: none; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.85); }
+.value { font-size: clamp(48px, min(21vw, 18vh), 128px); font-size: min(46cqw, 50cqh); font-weight: 800; line-height: 0.95; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; color: #ffffff; text-shadow: 0 2px 24px rgb(var(--c) / 0.22); transition: transform 0.06s ease, opacity 0.06s ease; }
+.inc:active .value { transform: scale(0.97); opacity: 0.82; }
+.tile[data-len="4"] .value { font-size: min(37cqw, 44cqh); }
+.tile[data-len="5"] .value { font-size: min(31cqw, 40cqh); }
+.tile[data-len="6"] .value { font-size: min(26cqw, 36cqh); }
+.marks { position: absolute; left: 16px; bottom: 12px; display: flex; align-items: center; gap: 8px; pointer-events: none; color: rgba(255, 255, 255, 0.68); }
+.gender { font-size: 17px; font-size: clamp(16px, 5cqw, 22px); font-weight: 700; line-height: 1; letter-spacing: 0; }
+.pips { display: flex; align-items: center; gap: 4px; }
+.pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); }
+.pip.on { background: rgb(var(--c)); box-shadow: 0 0 8px rgb(var(--c) / 0.5); }
+.minus {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  right: clamp(10px, 3cqw, 16px);
+  bottom: clamp(10px, 3cqw, 16px);
+  width: 46px;
+  height: 46px;
+  padding: 0 0 3px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.84);
+  background: rgba(8, 9, 12, 0.48);
+  border: 1px solid rgb(var(--c) / 0.42);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  transition: transform 0.08s ease, background 0.12s ease, opacity 0.15s ease;
+}
+.minus:active { transform: scale(0.92); background: rgba(8, 9, 12, 0.74); }
+.minus.at-zero { opacity: 0.45; }
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: rgba(0, 0, 0, 0.55);
+}
+.panel {
+  width: min(100%, 560px);
+  max-height: 78vh;
+  max-height: 78dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: #15171c;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+  animation: sheet-in 0.18s ease-out;
+}
+@keyframes sheet-in {
+  from { transform: translateY(18px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.sheet-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.04em; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; padding: 8px 0; cursor: pointer; }
+.row .txt { display: flex; flex-direction: column; gap: 3px; }
+.row strong { font-size: 15px; font-weight: 600; }
+.row small { font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, 0.48); }
+.switch { flex: none; width: 50px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: #343943; position: relative; cursor: pointer; transition: background 0.15s ease; -webkit-appearance: none; appearance: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.15s ease; }
+.switch:checked { background: #ffc857; }
+.switch:checked::after { transform: translateX(20px); }
+.switch:disabled { opacity: 0.4; }
+.rule { height: 1px; margin: 8px 0 14px; background: rgba(255, 255, 255, 0.07); }
+.section-title { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.46); }
+.zero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 8px; margin-bottom: 12px; }
+.zero-one { min-height: 44px; padding: 0; border: 1px solid rgb(var(--c) / 0.60); border-radius: 12px; background: linear-gradient(165deg, rgb(var(--c) / 0.62), rgb(var(--c) / 0.28)), #12141a; white-space: nowrap; }
+.zero-one:active { transform: scale(0.97); filter: brightness(1.18); }
+.action { width: 100%; min-height: 48px; margin-bottom: 10px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 14px; background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.9); font-size: 15px; font-weight: 700; letter-spacing: 0.03em; transition: background 0.15s ease; }
+.action:active { background: rgba(255, 255, 255, 0.12); }
+.danger { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid rgba(255, 122, 122, 0.34); border-radius: 14px; background: rgba(255, 122, 122, 0.10); color: #ff9b9b; font-size: 15px; font-weight: 700; letter-spacing: 0.03em; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.danger.armed { border-color: #ff7a7a; background: #ff7a7a; color: #260b0b; }
+.hint { margin: 10px 0 0; font-size: 12px; line-height: 1.65; color: rgba(255, 255, 255, 0.42); }
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 12px 10px 18px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: rgba(28, 31, 38, 0.97); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5); color: rgba(255, 255, 255, 0.92); font-size: 13px; transform: translateX(-50%); white-space: nowrap; }
+.toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.undo { flex: none; padding: 8px 13px; border-radius: 999px; background: #ffc857; color: #201703; font-size: 13px; font-weight: 700; }
+@media (max-height: 430px) {
+  .topbar { height: 38px; }
+  .icon-btn { width: 38px; height: 38px; }
+  .brand { font-size: 11px; }
+  .board { gap: 8px; padding-top: 0; padding-bottom: 8px; }
+  .counters { gap: 8px; }
+  .minus { right: 8px; bottom: 8px; width: 44px; height: 44px; font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">六格计数</div>
+    <div class="tools">
+      <button id="fsBtn" type="button" class="icon-btn" aria-label="全屏显示">
+        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+      </button>
+      <button id="settingsBtn" type="button" class="icon-btn" aria-label="设置" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="board" class="board" aria-label="六个计数器"></main>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">设置</h2>
+      <button id="closeSheetBtn" type="button" class="icon-btn" aria-label="关闭设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <label class="row" id="hapticsRow">
+      <span class="txt"><strong>点按震动</strong><small>加减时轻震一下</small></span>
+      <input id="hapticsToggle" class="switch" type="checkbox">
+    </label>
+    <label class="row" id="awakeRow">
+      <span class="txt"><strong>屏幕常亮</strong><small>计数时保持屏幕不熄灭</small></span>
+      <input id="awakeToggle" class="switch" type="checkbox">
+    </label>
+    <div class="rule"></div>
+    <div class="section-title">单项清零</div>
+    <div class="zero-grid" id="zeroGrid" aria-label="单项清零，色块与六格对应"></div>
+    <button id="exportBtn" type="button" class="action">导出计数</button>
+    <button id="resetAllBtn" type="button" class="danger">全部清零</button>
+    <p class="hint">点色块或长按格子右下角的小「−」可单独清零；清零后 6 秒内可撤销。</p>
+    <p class="hint">每次加减都会自动保存在本机；无痕模式或清除浏览器数据会丢失记录。</p>
+  </section>
+</div>
+
+<div id="toast" class="toast" hidden>
+  <span id="toastMsg" role="status" aria-live="polite"></span>
+  <button id="undoBtn" class="undo" type="button" hidden>撤销</button>
+</div>
+<noscript><div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;">这个计数器需要启用 JavaScript 才能使用。</div></noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "counter6.state.v2";
+  var COUNT = 6;
+  var MAX_COUNT = 999999;
+  var GROUPS = [
+    { name: "男性", symbol: "♂", colors: ["117 209 198", "86 150 207", "72 92 146"] },
+    { name: "女性", symbol: "♀", colors: ["243 176 128", "213 123 153", "135 79 112"] }
+  ];
+  var GRADES = [
+    { name: "好看", pips: 3 },
+    { name: "中间", hint: "打扮后好看", pips: 2 },
+    { name: "不好看", pips: 1 }
+  ];
+
+  function counterAria(i) {
+    var group = GROUPS[Math.floor(i / 3)];
+    var grade = GRADES[i % 3];
+    return group.name + " " + grade.name + (grade.hint ? "（" + grade.hint + "）" : "");
+  }
+
+  var board = document.getElementById("board");
+  var sheet = document.getElementById("sheet");
+  var settingsBtn = document.getElementById("settingsBtn");
+  var closeSheetBtn = document.getElementById("closeSheetBtn");
+  var fsBtn = document.getElementById("fsBtn");
+  var hapticsRow = document.getElementById("hapticsRow");
+  var awakeRow = document.getElementById("awakeRow");
+  var hapticsToggle = document.getElementById("hapticsToggle");
+  var awakeToggle = document.getElementById("awakeToggle");
+  var resetAllBtn = document.getElementById("resetAllBtn");
+  var exportBtn = document.getElementById("exportBtn");
+  var zeroGrid = document.getElementById("zeroGrid");
+  var toastEl = document.getElementById("toast");
+  var toastMsg = document.getElementById("toastMsg");
+  var undoBtn = document.getElementById("undoBtn");
+
+  var storageFailed = false;
+  var state = loadState();
+  var tileRefs = [];
+  var wakeLock = null;
+  var undoCounts = null;
+  var toastTimer = 0;
+  var armTimer = 0;
+  var resetAllArmed = false;
+
+  function defaultState() {
+    return { counts: new Array(COUNT).fill(0), haptics: true, keepAwake: true };
+  }
+
+  function sanitize(data) {
+    var clean = defaultState();
+    if (data && typeof data === "object") {
+      if (Array.isArray(data.counts)) {
+        for (var i = 0; i < COUNT; i++) {
+          var n = Number(data.counts[i]);
+          clean.counts[i] = Number.isFinite(n) && n > 0 ? Math.min(MAX_COUNT, Math.floor(n)) : 0;
+        }
+      }
+      if (typeof data.haptics === "boolean") clean.haptics = data.haptics;
+      if (typeof data.keepAwake === "boolean") clean.keepAwake = data.keepAwake;
+    }
+    return clean;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return sanitize(JSON.parse(raw));
+    } catch (err) {
+      storageFailed = true;
+      return defaultState();
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        v: 2,
+        counts: state.counts,
+        haptics: state.haptics,
+        keepAwake: state.keepAwake
+      }));
+    } catch (err) {
+      storageFailed = true;
+    }
+  }
+
+  function pad(n) {
+    var s = String(n);
+    return s.length < 3 ? s.padStart(3, "0") : s;
+  }
+
+  function buzz(pattern) {
+    if (!state.haptics || typeof navigator.vibrate !== "function") return;
+    try { navigator.vibrate(pattern); } catch (err) {}
+  }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = 0;
+    toastEl.hidden = true;
+    undoBtn.hidden = true;
+    undoCounts = null;
+  }
+
+  function showToast(message, options) {
+    options = options || {};
+    clearTimeout(toastTimer);
+    toastMsg.textContent = message;
+    undoBtn.hidden = true;
+    undoCounts = null;
+    if (options.undo) {
+      undoCounts = options.undo.slice();
+      undoBtn.hidden = false;
+    }
+    toastEl.hidden = false;
+    toastTimer = setTimeout(hideToast, options.undo ? 6500 : (options.duration || 2000));
+  }
+
+  function invalidateUndo() {
+    if (undoCounts) hideToast();
+  }
+
+  function twoDigits(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function exportStamp(date) {
+    return date.getFullYear() + "-" + twoDigits(date.getMonth() + 1) + "-" + twoDigits(date.getDate()) + " " + twoDigits(date.getHours()) + ":" + twoDigits(date.getMinutes());
+  }
+
+  function buildExportText() {
+    var now = new Date();
+    var lines = ["六格计数导出", "时间：" + exportStamp(now), ""];
+    var total = 0;
+    for (var g = 0; g < GROUPS.length; g++) {
+      var group = GROUPS[g];
+      var groupTotal = 0;
+      lines.push(group.name);
+      for (var h = 0; h < GRADES.length; h++) {
+        var grade = GRADES[h];
+        var count = state.counts[g * 3 + h];
+        groupTotal += count;
+        lines.push("  " + grade.name + (grade.hint ? "（" + grade.hint + "）" : "") + "：" + count);
+      }
+      lines.push("  小计：" + groupTotal);
+      lines.push("");
+      total += groupTotal;
+    }
+    lines.push("总计：" + total);
+    return lines.join("\n");
+  }
+
+  function downloadExport(text) {
+    try {
+      var now = new Date();
+      var stamp = now.getFullYear() + twoDigits(now.getMonth() + 1) + twoDigits(now.getDate()) + "-" + twoDigits(now.getHours()) + twoDigits(now.getMinutes());
+      var blob = new Blob([text + "\n"], { type: "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "六格计数-" + stamp + ".txt";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showToast("已导出文本文件");
+    } catch (err) {
+      showToast("导出失败");
+    }
+  }
+
+  function exportCounts() {
+    var title = "六格计数导出";
+    var text = buildExportText();
+    if (window.AndroidCounter && typeof window.AndroidCounter.shareText === "function") {
+      try {
+        window.AndroidCounter.shareText(title, text);
+        return;
+      } catch (err) {}
+    }
+    if (typeof navigator.share === "function") {
+      try {
+        navigator.share({ title: title, text: text }).then(function () {
+          showToast("已分享");
+        }).catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          downloadExport(text);
+        });
+        return;
+      } catch (err) {}
+    }
+    downloadExport(text);
+  }
+
+  function renderCounter(i) {
+    var ref = tileRefs[i];
+    if (!ref) return;
+    var n = state.counts[i];
+    var text = pad(n);
+    ref.value.textContent = text;
+    ref.tile.dataset.len = String(Math.min(6, Math.max(3, text.length)));
+    ref.inc.setAttribute("aria-label", counterAria(i) + "，当前 " + text + "，点按加一");
+    ref.minus.classList.toggle("at-zero", n === 0);
+    ref.minus.setAttribute("aria-label", counterAria(i) + " 减一，长按清零");
+  }
+
+  function renderAll() {
+    for (var i = 0; i < COUNT; i++) renderCounter(i);
+  }
+
+  function changeCount(i, delta) {
+    var before = state.counts[i];
+    var next = Math.min(MAX_COUNT, Math.max(0, before + delta));
+    if (next === before) return;
+    invalidateUndo();
+    state.counts[i] = next;
+    renderCounter(i);
+    save();
+    buzz(delta > 0 ? 8 : 6);
+  }
+
+  function disarmReset() {
+    resetAllArmed = false;
+    clearTimeout(armTimer);
+    resetAllBtn.classList.remove("armed");
+    resetAllBtn.textContent = "全部清零";
+  }
+
+  function openSheet() {
+    hapticsToggle.checked = state.haptics;
+    awakeToggle.checked = state.keepAwake;
+    disarmReset();
+    sheet.hidden = false;
+    settingsBtn.setAttribute("aria-expanded", "true");
+    closeSheetBtn.focus({ preventScroll: true });
+  }
+
+  function closeSheet() {
+    if (sheet.hidden) return;
+    sheet.hidden = true;
+    settingsBtn.setAttribute("aria-expanded", "false");
+    disarmReset();
+    settingsBtn.focus({ preventScroll: true });
+  }
+
+  function resetAll() {
+    var before = state.counts.slice();
+    if (before.every(function (n) { return n === 0; })) {
+      showToast("六格都已经是 000");
+      return;
+    }
+    state.counts = new Array(COUNT).fill(0);
+    renderAll();
+    save();
+    buzz([14, 40, 14]);
+    closeSheet();
+    showToast("已全部清零", { undo: before });
+  }
+
+  function resetCounter(i, announceZero) {
+    var before = state.counts.slice();
+    if (before[i] === 0) {
+      if (announceZero) showToast("这一格已经是 000");
+      return;
+    }
+    state.counts[i] = 0;
+    renderCounter(i);
+    save();
+    buzz([14, 40, 14]);
+    closeSheet();
+    showToast("已清零", { undo: before });
+  }
+
+  async function syncWakeLock() {
+    if (!("wakeLock" in navigator)) return;
+    var want = state.keepAwake && document.visibilityState === "visible";
+    if (!want) {
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch (err) {}
+        wakeLock = null;
+      }
+      return;
+    }
+    if (wakeLock && !wakeLock.released) return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", function () { wakeLock = null; });
+    } catch (err) {
+      wakeLock = null;
+    }
+  }
+
+  var counterContainers = [];
+  for (var g = 0; g < GROUPS.length; g++) {
+    (function (group, groupIndex) {
+      var section = document.createElement("section");
+      section.className = "group";
+      section.setAttribute("aria-label", group.name);
+      var counters = document.createElement("div");
+      counters.className = "counters";
+      section.appendChild(counters);
+      board.appendChild(section);
+      counterContainers[groupIndex] = counters;
+    })(GROUPS[g], g);
+  }
+
+  for (var i = 0; i < COUNT; i++) {
+    (function (index) {
+      var group = GROUPS[Math.floor(index / 3)];
+      var grade = GRADES[index % 3];
+      var tile = document.createElement("div");
+      tile.className = "tile";
+      tile.style.setProperty("--c", group.colors[index % 3]);
+
+      var inc = document.createElement("button");
+      inc.type = "button";
+      inc.className = "inc";
+      var value = document.createElement("span");
+      value.className = "value";
+      value.textContent = "000";
+      inc.appendChild(value);
+
+      var marks = document.createElement("span");
+      marks.className = "marks";
+      marks.setAttribute("aria-hidden", "true");
+      var gender = document.createElement("span");
+      gender.className = "gender";
+      gender.textContent = group.symbol;
+      marks.appendChild(gender);
+      var pips = document.createElement("span");
+      pips.className = "pips";
+      for (var p = 0; p < 3; p++) {
+        var pip = document.createElement("span");
+        pip.className = p < grade.pips ? "pip on" : "pip";
+        pips.appendChild(pip);
+      }
+      marks.appendChild(pips);
+      inc.appendChild(marks);
+
+      var minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "minus";
+      minus.textContent = "−";
+      minus.setAttribute("aria-label", counterAria(index) + " 减一，长按清零");
+
+      tile.appendChild(inc);
+      tile.appendChild(minus);
+      counterContainers[Math.floor(index / 3)].appendChild(tile);
+      tileRefs.push({ tile: tile, inc: inc, minus: minus, value: value });
+
+      inc.addEventListener("click", function () {
+        changeCount(index, 1);
+      });
+
+      var pressTimer = 0;
+      var pressFired = false;
+      var suppressClick = false;
+
+      minus.addEventListener("pointerdown", function (event) {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        pressFired = false;
+        suppressClick = false;
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(function () {
+          pressFired = true;
+          suppressClick = true;
+          resetCounter(index, false);
+        }, 650);
+      });
+
+      function endPress() {
+        clearTimeout(pressTimer);
+        pressTimer = 0;
+        if (pressFired) {
+          pressFired = false;
+          setTimeout(function () { suppressClick = false; }, 350);
+        }
+      }
+
+      minus.addEventListener("pointerup", endPress);
+      minus.addEventListener("pointercancel", endPress);
+      minus.addEventListener("pointerleave", endPress);
+
+      minus.addEventListener("click", function (event) {
+        if (suppressClick) {
+          suppressClick = false;
+          event.preventDefault();
+          return;
+        }
+        changeCount(index, -1);
+      });
+    })(i);
+  }
+
+  for (var j = 0; j < COUNT; j++) {
+    (function (index) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "zero-one";
+      b.style.setProperty("--c", GROUPS[Math.floor(index / 3)].colors[index % 3]);
+      b.setAttribute("aria-label", counterAria(index) + " 清零");
+      b.addEventListener("click", function () { resetCounter(index, true); });
+      zeroGrid.appendChild(b);
+    })(j);
+  }
+
+  hapticsToggle.checked = state.haptics;
+  awakeToggle.checked = state.keepAwake;
+  if (typeof navigator.vibrate !== "function") hapticsRow.hidden = true;
+  if (!("wakeLock" in navigator)) awakeRow.hidden = true;
+
+  settingsBtn.addEventListener("click", openSheet);
+  closeSheetBtn.addEventListener("click", closeSheet);
+  sheet.addEventListener("click", function (event) {
+    if (event.target === sheet) closeSheet();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !sheet.hidden) closeSheet();
+  });
+  document.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+
+  resetAllBtn.addEventListener("click", function () {
+    if (!resetAllArmed) {
+      resetAllArmed = true;
+      resetAllBtn.classList.add("armed");
+      resetAllBtn.textContent = "再点一次确认清零";
+      clearTimeout(armTimer);
+      armTimer = setTimeout(disarmReset, 3000);
+      return;
+    }
+    disarmReset();
+    resetAll();
+  });
+
+  exportBtn.addEventListener("click", exportCounts);
+
+  undoBtn.addEventListener("click", function () {
+    if (!undoCounts) return;
+    var restored = undoCounts.slice();
+    hideToast();
+    state.counts = restored;
+    renderAll();
+    save();
+    buzz(8);
+  });
+
+  hapticsToggle.addEventListener("change", function () {
+    state.haptics = hapticsToggle.checked;
+    save();
+    if (state.haptics) buzz(10);
+  });
+
+  awakeToggle.addEventListener("change", function () {
+    state.keepAwake = awakeToggle.checked;
+    save();
+    syncWakeLock();
+  });
+
+  if (!document.fullscreenEnabled) {
+    fsBtn.hidden = true;
+  } else {
+    fsBtn.addEventListener("click", function () {
+      var action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (action && typeof action.catch === "function") {
+        action.catch(function () { showToast("当前浏览器无法进入全屏"); });
+      }
+    });
+    document.addEventListener("fullscreenchange", function () {
+      var on = !!document.fullscreenElement;
+      fsBtn.classList.toggle("is-on", on);
+      fsBtn.setAttribute("aria-label", on ? "退出全屏" : "全屏显示");
+    });
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      syncWakeLock();
+    } else {
+      wakeLock = null;
+    }
+  });
+  document.addEventListener("pointerdown", function () {
+    if (state.keepAwake && !wakeLock && document.visibilityState === "visible") syncWakeLock();
+  }, { passive: true });
+  renderAll();
+  save();
+  if (state.keepAwake) syncWakeLock();
+  if (storageFailed) {
+    showToast("此浏览器不允许本地保存，刷新后计数会丢失", { duration: 5000 });
+  } else if (state.counts.some(function (n) { return n > 0; })) {
+    showToast("已恢复上次的计数", { duration: 1600 });
+  }
+})();
+</script>
+</body>
+</html>
